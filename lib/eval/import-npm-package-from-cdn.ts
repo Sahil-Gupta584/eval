@@ -46,8 +46,16 @@ export async function importNpmPackageFromCdn(
   }
 
   const finalImportName = extractPackagePathFromJSDelivr(finalUrl!)
-  const cwd = dirname(finalImportName)
-
+  // Ensure cwd is correct for scoped packages
+  let cwd = dirname(finalImportName)
+  const parts = finalImportName.split("/")
+  if (finalImportName.startsWith("@")) {
+    if (parts.length === 2) {
+      cwd = finalImportName
+    }
+  } else if (parts.length === 1) {
+    cwd = finalImportName
+  }
   const importNames = getImportsFromCode(content!)
   for (const subImportName of importNames) {
     if (!preSuppliedImports[subImportName]) {

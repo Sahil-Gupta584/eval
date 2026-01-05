@@ -6,7 +6,7 @@ export function evalCompiledJs(
   preSuppliedImports: Record<string, any>,
   cwd?: string,
 ) {
-  ;(globalThis as any).__tscircuit_require = (name: string) => {
+  ; (globalThis as any).__tscircuit_require = (name: string) => {
     let resolvedFilePath = resolveFilePath(name, preSuppliedImports, cwd)
 
     if (!resolvedFilePath && !name.startsWith(".") && !name.startsWith("/")) {
@@ -17,6 +17,14 @@ export function evalCompiledJs(
       resolvedFilePath && preSuppliedImports[resolvedFilePath]
 
     if (!preSuppliedImports[name] && !hasResolvedFilePath) {
+      // Definitive fix for CDN-resolved React imports
+      if (name === "/npm/react/jsx-runtime/+esm" || name === "https://cdn.jsdelivr.net/npm/react/jsx-runtime/+esm") {
+        return preSuppliedImports["react/jsx-runtime"]
+      }
+      if (name === "/npm/react/+esm" || name === "https://cdn.jsdelivr.net/npm/react/+esm") {
+        return preSuppliedImports["react"]
+      }
+
       throw new Error(`Import "${name}" not found ${cwd ? `in "${cwd}"` : ""}`)
     }
 
@@ -48,8 +56,8 @@ export function evalCompiledJs(
       }
       // Copy all properties from the module to the wrapper
       Object.assign(callableWrapper, mod)
-      // Ensure __esModule is set
-      ;(callableWrapper as any).__esModule = true
+        // Ensure __esModule is set
+        ; (callableWrapper as any).__esModule = true
       return callableWrapper
     }
 

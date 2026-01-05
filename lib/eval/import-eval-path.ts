@@ -26,7 +26,7 @@ export async function importEvalPath(
     cwd?: string
   } = {},
 ) {
-  debug("importEvalPath called with:", {
+  debug("importEvalPath called with som:", {
     importName,
     depth,
     opts,
@@ -34,6 +34,9 @@ export async function importEvalPath(
   ctx.logger.info(
     `importEvalPath("${importName}", {cwd: "${opts.cwd}", depth: ${depth}})`,
   )
+  if (depth === 0) {
+    console.log("🚀 [LOCAL-EVAL-DEBUG] Evaluator version with CDN fix active");
+  }
 
   debug(`${"  ".repeat(depth)}➡️`, importName)
   const { preSuppliedImports } = ctx
@@ -101,6 +104,11 @@ export async function importEvalPath(
     const pkg = preSuppliedImports[pkgName]
     if (pkg) {
       preSuppliedImports[importName] = pkg
+      // Also map non-versioned name if versioned one was used
+      const basePkgName = pkgName.split("@")[0]
+      if (!preSuppliedImports[basePkgName]) {
+        preSuppliedImports[basePkgName] = pkg
+      }
     }
     return
   }
@@ -237,6 +245,7 @@ export async function importEvalPath(
     return importNpmPackageFromCdn({ importName, depth }, ctx)
   }
 
+  console.error(`[EVAL-FAIL] Could not resolve "${importName}". Keys in preSuppliedImports:`, Object.keys(preSuppliedImports));
   throw new Error(
     `Unresolved import "${importName}" ${opts.cwd ? `from directory "${opts.cwd}"` : ""}\n\n${ctx.logger.stringifyLogs()}`,
   )
